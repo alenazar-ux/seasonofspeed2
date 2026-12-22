@@ -11,6 +11,7 @@
 - Gas und Bremse: Tasten rechts, ↑ ↓ oder W S
 - Turbo: Umschalt- oder Leertaste; wird frei, wenn man zwischen zwei Fahrzeugen durchfährt
 - Wheelie ab 240 km/h: Taste oder E
+- Tacho: antippen (oder T) wechselt zwischen analog und digital
 - Pause: Start, P oder Esc
 
 Links tanken, auf der grünen Spur reparieren, durch den blauen Ring fahren zum Speichern.
