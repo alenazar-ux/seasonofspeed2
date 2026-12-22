@@ -4,7 +4,7 @@
 
 ![Cover](cover.jpg)
 
-40 Level in vier Jahreszeiten über nasse Straßen unter glühenden Sturmwolken, mit Gegenverkehr, LKWs, Regen, Gewitter, Schnee und Nebel.
+40 Level durch einen ganzen Tag: Morgen, Mittag, Ahornallee am Nachmittag, Sonnenuntergang, Superzelle, Laternennacht und Mondschlucht, mit Gegenverkehr, LKWs, Regen, Gewitter, Schnee und Nebel.
 
 ## Steuerung
 - Lenken: Pfeiltasten auf dem Bildschirm, ← → oder A D
