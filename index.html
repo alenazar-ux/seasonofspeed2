@@ -182,7 +182,7 @@ const hdg=s=>Math.atan(rX1(s)),kap=s=>rX2(s)/Math.pow(1+rX1(s)**2,1.5),hill=()=>
 const RW=6.4,PL=230,PX=4.8;
 
 const U={uS:{value:0},uC:{value:V(0,0,0)},uT:{value:0},tN:{value:null},sA:{value:null},sB:{value:null},bA:{value:null},bB:{value:null},uMx:{value:0},uSun:{value:V(1,.5,.1)},uEl:{value:.06},uSt:{value:0},
- uDen:{value:.001},uMi:{value:1},uGA:{value:V(0,0,0)},uGB:{value:V(0,0,0)},uTree:{value:.3},uSnow:{value:0},uHill:{value:1},uWet:{value:.8},uFl:{value:0},uFx:{value:0},uPad:{value:1e6},uHd:{value:0},uPx:{value:0},uLa:{value:new T.Vector4(1e6,1e6,0,0)},uV:{value:0},uPc:{value:V(1,1,1)},uKam:{value:V(0,0,0)}};
+ uDen:{value:.001},uMi:{value:1},uGA:{value:V(0,0,0)},uGB:{value:V(0,0,0)},uTree:{value:.3},uSnow:{value:0},uHill:{value:1},uWet:{value:.8},uFl:{value:0},uFx:{value:0},uPad:{value:1e6},uHd:{value:0},uPx:{value:0},uLa:{value:new T.Vector4(1e6,1e6,0,0)},uV:{value:0},uPc:{value:V(1,1,1)},uKam:{value:V(0,0,0)},uBl:{value:new T.Vector4(0,0,0,0)}};
 const small0=Math.min(screen.width,screen.height)<560;
 /* Rauschtextur, nahtlos */
 {const N=256,d=new Uint16Array(N*N*4),lat=(n,o)=>{const a=new Float32Array(n*n);for(let i=0;i<n*n;i++)a[i]=hs(i%n+o*17,(i/n|0)+o*31);return(x,y)=>{x=x*n;y=y*n;const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*f*(f*(f*6-15)+10);g=g*g*g*(g*(g*6-15)+10);const q=(u,v)=>a[(u%n+n)%n+((v%n+n)%n)*n];return mix(mix(q(i,j),q(i+1,j),f),mix(q(i,j+1),q(i+1,j+1),f),g)}},
@@ -191,7 +191,7 @@ const small0=Math.min(screen.width,screen.height)<560;
  const t=new T.DataTexture(d,N,N,T.RGBAFormat,T.HalfFloatType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=small0?4:12;t.needsUpdate=true;U.tN.value=t}
 
 const COM=`precision highp float;precision highp sampler2D;
-uniform float uS,uT,uMx,uEl,uDen,uMi,uSnow,uHill,uWet,uFl,uTree,uHd,uPx,uPad,uV;uniform vec3 uC,uSun,uGA,uGB,uKam;uniform vec4 uLa;uniform sampler2D tN;
+uniform float uS,uT,uMx,uEl,uDen,uMi,uSnow,uHill,uWet,uFl,uTree,uHd,uPx,uPad,uV;uniform vec3 uC,uSun,uGA,uGB,uKam;uniform vec4 uLa,uBl;uniform sampler2D tN;
 float rX(float s){return ${XK.map(([A,n,p])=>`${A.toFixed(2)}*sin(${K(n).toFixed(9)}*s+${p.toFixed(2)})`).join('+')};}
 float rX1(float s){return ${XK.map(([A,n,p])=>`${(A*K(n)).toFixed(9)}*cos(${K(n).toFixed(9)}*s+${p.toFixed(2)})`).join('+')};}
 float rY(float s){return ${YK.map(([A,n,p])=>`${A.toFixed(2)}*sin(${K(n).toFixed(9)}*s+${p.toFixed(2)})`).join('+')};}
@@ -288,6 +288,7 @@ add(gridG(xs,zs,0),sm3({v:`varying vec3 P;varying vec2 q;void main(){float s=uS+
  float bm=beam(P);c+=bm*(alb*26.+vec3(.05,.045,.036)*(gr+.3)*(1.-wet*.5));
  /* Laternenlicht */
  float w=uS+q.y;if(uLa.z>0.){float i=mod(s,48.)-24.;c+=uLa.z*vec3(1.,.55,.20)*exp(-i*i/60.-sq(x-3.2)/26.)*(alb*20.+.055*wet)*step(uLa.x,q.y)*step(q.y,uLa.y);}
+ if(uBl.w>0.){vec2 bd=vec2(x-uBl.x,q.y-uBl.y);c+=uBl.w*vec3(.04,.20,1.)*exp(-dot(bd*vec2(1.,.62),bd*vec2(1.,.62))/90.)*(alb*16.+.07*wet);}
  c+=uFl*vec3(.35,.45,.7)*(alb*9.+fr*.5);
  gl_FragColor=vec4(fog(c,P),1.);}`}),-2)}
 
@@ -307,6 +308,7 @@ add(gridG(xs,zs,0),sm3({v:`varying vec3 P;varying vec2 q;void main(){float s=uS+
   float u=abs(q.x)-6.9,pf=ss(.665,.690,texture2D(tN,vec2(X/90.,s/128.)).b)*ss(1.2,2.6,u)*ss(60.,30.,u)*ss(.35,.8,uWet)*(1.-uSnow*.6);
   if(pf>0.){vec3 r=reflect(v,normalize(vec3((b-.5)*.03,1.,0.)));r.y=abs(r.y);float az=atan(r.x,-r.z);c=mix(c,(blr(r,0.)+uSun*exp(-sq(az/.12))*.5)*(.2+.8*pow(1.-clamp(-v.y,0.,1.),3.)),pf*.9);}
   c+=al*beam(P)*8.;if(uLa.z>0.){float i=mod(s,48.)-24.;c+=uLa.z*vec3(1.,.55,.20)*al*5.*exp(-i*i/70.-u*u/40.);}
+  if(uBl.w>0.){vec2 bd=vec2(q.x-uBl.x,s-uS-uBl.y);c+=uBl.w*vec3(.05,.24,1.1)*al*7.*exp(-dot(bd,bd)/240.);}
   c+=al*uFl*vec3(1.3,1.6,2.4);gl_FragColor=vec4(fog(c,P),1.);}`});
  add(gridG(xs,rng(-24,240,4),4),m,-3);add(gridG(xs,rng(224,2300,28),28),m,-4);add(gridG(xs,rng(-308,0,28),28),m,-4)}
 
@@ -717,6 +719,7 @@ const cp=(()=>{const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,2,.04,8)
    const e=EL(S.level),fl=S.fl||0,q=e.la?.22:1,wd=1-.45*(wx.wet?S.wi:0),mx=Math.max(...e.sun);scene.environment=studio(S.level);key.color.setRGB(e.sun[0]/mx,e.sun[1]/mx*1.05,e.sun[2]/mx*1.2);key.intensity=1.15*q*wd+fl*1.4+S.bl*7;ch.color.setRGB(.55+e.hi[0]*2,.55+e.hi[1]*2,.60+e.hi[2]*2);ch.intensity=.34*Math.sqrt(q)+fl*1.2+S.bl*4;
    /* vorbeiziehendes Licht: Laternen bei Nacht, Sonnenstreifen am Tag */
    const la=U.uLa.value.z,i=((U.uS.value%48)+48)%48-24,pu=la?Math.exp(-i*i/60)*3.2:.35+.3*Math.sin(S.dist*.09);for(const o of[pL,pR]){o.color.setRGB(1,.58,.26);o.intensity=pu*(o===pR?1:.6)}
+   /* Blaulicht streift das Cockpit */{const b=U.uBl.value;if(b.w>.02){const n=b.w*Math.exp(-(b.y*b.y)/900)*5,o=b.x>S.x?pR:pL;o.color.setRGB(mix(1,.05,Math.min(1,n)),mix(.58,.28,Math.min(1,n)),mix(.26,1,Math.min(1,n)));o.intensity+=n}}
    for(let i=0;i<N;i++){const s=v[i];if(s.l>0){s.l-=dt;s.v.y-=5*dt;p[i*3]+=s.v.x*dt;p[i*3+1]+=s.v.y*dt;p[i*3+2]+=s.v.z*dt*.4;if(s.l<=0)p[i*3+1]=-99}}g.attributes.position.needsUpdate=true;
    const sk=S.dead?1:sm(.42,.08,S.hp);smo.forEach((s,n)=>{s.k=(s.k+dt*(.35+S.v*.004))%1;s.visible=sk>0;const q=s.k;s.position.set(Math.sin(q*9+n)*.09,1.08+q*.34,-.86+q*.28);s.scale.setScalar(.14+q*.5);s.material.opacity=sk*.55*Math.sin(q*3.14);const f=S.hp<.18&&q<.3;s.material.color.setRGB(...(f?[2.4,.8,.15]:[.10,.09,.095]))});
    bike.update(S,dt);uhren(dt)}}})();
@@ -732,7 +735,7 @@ function blitzer(dt){S.bl=Math.max(0,S.bl-dt*(S.bl>.5?3:.9));S.sz=Math.max(0,S.s
  if(b>90){if(!S.kz){if(S.kmh>=285&&S.run&&!S.dead&&!S.done){const z=S.dist+95+Math.random()*190,p=padS();if(z<p-25||z>p+PL+25)S.kz=z}}
   else if(S.dist>=S.kz-13&&S.dist<S.kz&&S.kmh>=301&&!S.dead&&!S.done){S.bz=0;S.bl=1;S.sz=1;S.bk=Math.round(S.kmh);const e=$('blz');e.classList.remove('an');void e.offsetWidth;e.classList.add('an');snd.klick();S.foto=1}return}
  S.bz=b+dt;if(b<.9&&S.bz>=.9){$('pkm').textContent=S.bk+' km/h';$('pol').classList.add('an')}if(b<5.3&&S.bz>=5.3)$('pol').classList.remove('an');if(S.bz>8&&S.kmh<280)S.bz=99;else if(S.bz>80)S.bz=80}
-function reset(l=1,race=S.race){$('pol').classList.remove('an');$('blz').classList.remove('an');l=+l||1;Object.assign(S,{race:!!race,bz:99,kz:0,bl:0,sz:0,cd:race?3.6:0,ct:9,pos:11,t:S.t||0,dist:0,ls:0,level:l,env:envAt(l),done:0,time:0,run:false,x:LX[0],v:0,kmh:0,rpm:1400,gear:0,nitro:0,throttle:0,brake:0,clutch:0,turbo:0,steer:0,lean:0,shake:0,hp:1,hit:0,dead:0,msg:0,fov:0,wh:0,wt:0,wc:0,pose:0,gz:0,wi:0,wx:'r',fl:0,ft:9,nb:3,vx:0,rep:0,rt:0,wm:0,sp:1,sw:0,tg:0,zt:0,zv:0,rg:0,zl:0,ri:0});laufWeg();$('spr').className='';
+function reset(l=1,race=S.race){$('pol').classList.remove('an');$('blz').classList.remove('an');l=+l||1;Object.assign(S,{race:!!race,bz:99,kz:0,bl:0,sz:0,cd:race?3.6:0,ct:9,pos:11,t:S.t||0,dist:0,ls:0,level:l,env:envAt(l),done:0,time:0,run:false,x:LX[0],v:0,kmh:0,rpm:1400,gear:0,nitro:0,throttle:0,brake:0,clutch:0,turbo:0,steer:0,lean:0,shake:0,hp:1,hit:0,dead:0,msg:0,fov:0,wh:0,wt:0,wc:0,pose:0,gz:0,wi:0,wx:'r',fl:0,ft:9,nb:3,vx:0,rep:0,rt:0,wm:0,sp:1,sw:0,tg:0,zt:0,zv:0,rg:0,zl:0,ri:0});laufWeg();$('spr').className='';ein.on=0;ein.l=ein.ql=0;S.sir=0;
  fz.restore();$('again').hidden=true;$('whe').hidden=true;let a=-110,b=-170;for(const u of units){u.on=l>=u.mn;u.z=u.dir>0?(a-=100):(b-=115);setup(u)}banner(l+1);$('neu1').hidden=true;lock();if(S.race){S.x=1.4;aufstellung();hush()}else msg('<h1>Gib Gas</h1>',0);if(RV)for(const q of RV)q.g.visible=false;$('erg').hidden=true;$('pl').hidden=!S.race;hud()}
 const LX=[1.6,4.8],LP=[1.35,5.1];/* LP: Paare fahren weiter auseinander, damit man gut dazwischen passt */
 const LF=[.95,5.35],spur=(u,i)=>(u.v.length>1?AUTO?LF:LP:LX)[i];
@@ -749,7 +752,7 @@ function sprit(dz,on){if(S.race)return;if(S.run&&on)S.sp=Math.max(0,S.sp-dz/(LEN
  if(S.sp<=0&&S.sw===1){S.sw=2;snd.knapp();msg('<h1>Tank leer, nur noch 150 km/h ganz links tanken</h1>')}}
 /* Werkstatt: einmal pro Level */
 const pads=()=>{const L=LEN(S.level);return[S.ls+L*.55]},padS=()=>{for(const p of pads())if(p+PL+30>S.dist)return p;return S.ls+LEN(S.level)+LEN(S.level+1)*.55},inPad=(q,a=0,b=0)=>{const p=padS();return q>p-a&&q<p+PL+b};
-function setup(u){const lg=u.v.some(c=>c.lg),fl=u.v.some(c=>c.art==='sport'||c.mo);u.lg=lg;/* LKWs gemächlich, Sportwagen und Motorräder flott */u.vel=u.dir>0?(lg?20+Math.random()*3:fl?29+Math.random()*9:24+Math.random()*7):-(lg?20+Math.random()*3:fl?28+Math.random()*9:22+Math.random()*7);u.ch=0;u.tm=2+Math.random()*5;const a=Math.random()*2|0;u.v.forEach((c,i)=>{c.fh=c.hu=c.br=0;c.ln=u.dir<0&&!S.race?0:lg&&u.v.length===1?1:(a+i)%2;c.x=u.dir*spur(u,c.ln);c.oz=i?(Math.random()-.5)*2.4:0;c.near=0;c.sd=0;c.o0=c.oz;c.mg=0;c.rl=0;setBlink(c,0,0)})}
+function setup(u){const lg=u.v.some(c=>c.lg),fl=u.v.some(c=>c.art==='sport'||c.mo);u.lg=lg;/* LKWs gemächlich, Sportwagen und Motorräder flott */u.vel=u.dir>0?(lg?20+Math.random()*3:fl?29+Math.random()*9:24+Math.random()*7):-(lg?20+Math.random()*3:fl?28+Math.random()*9:22+Math.random()*7);u.ch=0;u.tm=2+Math.random()*5;const a=Math.random()*2|0;u.v.forEach((c,i)=>{c.fh=c.hu=c.br=c.gx=0;c.ln=u.dir<0&&!S.race?0:lg&&u.v.length===1?1:(a+i)%2;c.x=u.dir*spur(u,c.ln);c.oz=i?(Math.random()-.5)*2.4:0;c.near=0;c.sd=0;c.o0=c.oz;c.mg=0;c.rl=0;setBlink(c,0,0)})}
 function respawn(u){let m=-560;for(const o of units)if(o!==u&&o.on&&o.dir===u.dir)m=Math.min(m,o.z);u.z=m-70-Math.random()*130*(1.35-S.level/MAXL);setup(u)}
 /* Turbo-Knopf: gesperrt, bis man zwischen zwei Fahrzeugen durchgefahren ist */
 function lock(){const f=S.nitro>0;$('tur').classList.toggle('zu',!f);$('tur').classList.toggle('frei',f&&!S.turbo)}
@@ -827,6 +830,7 @@ function step(dt){
    if(d<Math.max(9,c.hl+3)&&ad<3){if(dx<0)lks=1;else rts=1}
    if(on&&!S.hit&&!S.sz&&d<c.hl+(AUTO?.6:0)&&ad<c.hw+(AUTO?.28:0)){S.hit=1.3;S.shake=S.kmh>=200?2.3:1.3;S.wt=0;const sd=dx>0?-1:1;const hart=S.kmh>=200;damage(wucht(S.kmh)*(AUTO?.62:1)*(u.dir<0?1.15:1)*(c.mo?.8:1),-sd*.25);if(!S.dead&&S.msg<1e8)msg(`<h1>${hart?'Schwerer Unfall':'Unfall'}</h1>`,1.5,1);S.v*=u.dir>0?.55:.4;S.x=clamp(S.x+sd*1.1,-5.6,5.6)}
    else if(on&&d<2.5+c.hl*.5&&ad<2.3&&!c.near&&Math.abs(S.v-u.vel)>14){c.near=1;snd.whoosh(c.lg)}}}
+ einsatz(dt,on);
  if(S.race){rennen(dt);for(const r of RV){const dx=r.x-S.x;if(Math.abs(r.d-S.dist)<5&&Math.abs(dx)<2.6&&Math.abs(dx)>.5){if(dx<0)lks=1;else rts=1}}}
  /* mitten zwischen zwei Fahrzeugen durch: Turbo frei */
  S.gz=Math.max(0,S.gz-dt);if(lks&&rts&&on&&!S.hit&&S.v>15&&!S.gz){S.gz=2;const neu=S.nitro<=0;S.nitro=1;lock();snd.frei();if(S.msg<1e8)msg('<h1>'+(neu?'Turbo frei!':'Turbo voll!')+'</h1>',1.5,1)}
@@ -839,6 +843,48 @@ function step(dt){
  if(S.done){S.done+=dt;if(S.race){if(S.done>2)ergebnis()}else if(S.done>3&&$('again').hidden)ende()}
  if(S.hp<.2&&on&&Math.random()<dt*5)sparks(5,(Math.random()-.5)*.5,1.08,-.75,.6);
 }
+/* ================= EINSATZFAHRZEUGE: Polizei und Krankenwagen überholen mit Blaulicht, alle zwei bis drei Level ================= */
+const EIN=(()=>{const lens=()=>new T.MeshBasicMaterial({color:new T.Color(.02,.08,.5)}),
+ schrift=(w,h,bg,fg,t,streif)=>{const x=canvasTex(1024,Math.round(1024*h/w),(g,a,b)=>{g.fillStyle=bg;g.fillRect(0,0,a,b);if(streif){g.fillStyle=streif;g.fillRect(0,0,a,b*.14);g.fillRect(0,b*.86,a,b*.14)}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='700 '+Math.round(b*.62)+'px "Arial Narrow",Arial,sans-serif';g.fillText(t,a/2,b*.53,a*.94)}),m=new T.MeshBasicMaterial({map:x,polygonOffset:true,polygonOffsetFactor:-2});return new T.Mesh(new T.PlaneGeometry(w,h),m)};
+ const bauE=(art,tint,o)=>{const c=fahrz(art,tint),L=[],D=[];for(const[x,y,z,w,s]of o.bar){const f=new T.Mesh(bau([[B_(w*2+.30,.07,.30,0,0,0),[.02,.02,.022],.6]]),bodM);f.position.set(0,y-.045,z);c.g.add(f);for(const k of[-1,1]){const m=lens(),q=new T.Mesh(new T.CapsuleGeometry(.075,w*.55,6,12).rotateZ(Math.PI/2),m);q.position.set(k*w*.62,y+.03,z);c.g.add(q);L.push({m,k:(k>0?1:0)+(s||0),p:V(k*w*.62,y+.05,z),r:1})}}
+  for(const[x,y,z]of o.blitz)for(const k of[-1,1]){const m=lens(),q=new T.Mesh(new T.SphereGeometry(.05,10,8),m);q.position.set(k*x,y,z);c.g.add(q);L.push({m,k:k>0?0:1,p:V(k*x,y,z),r:.5})}
+  for(const[w,h,bg,fg,t,x,y,z,ry,st]of o.txt){const m=schrift(w,h,bg,fg,t,st);m.position.set(x,y,z);m.rotation.y=ry;c.g.add(m);D.push(m.material)}
+  c.g.traverse(q=>q.frustumCulled=false);c.g.visible=false;return{c,L,D}};
+ const pi=Math.PI/2;return{
+ P:bauE('suv',[.50,.51,.53],{bar:[[0,1.76,.05,.62]],blitz:[[.42,.72,-2.28]],txt:[[1.02,.20,'#0b3fa8','#fff','POLIZEI',0,1.00,2.262,0],[3.3,.26,'#0b3fa8','#fff','POLIZEI',.992,.80,.05,pi,'#e8d400'],[3.3,.26,'#0b3fa8','#fff','POLIZEI',-.992,.80,.05,-pi,'#e8d400']]}),
+ K:bauE('van',[.62,.61,.58],{bar:[[0,2.42,-1.05,.68],[0,2.44,2.45,.62,1]],blitz:[[.50,.62,-2.84]],txt:[[1.5,.20,'#e2231a','#fff','RETTUNGSDIENST',0,2.09,2.835,0],[1.96,.20,'#e2231a','#fff','NOTFALL 112',0,1.16,2.838,0],[4.3,.34,'#e2231a','#fff','RETTUNGSDIENST',1.012,1.06,.35,pi,'#ffe000'],[4.3,.34,'#e2231a','#fff','RETTUNGSDIENST',-1.012,1.06,.35,-pi,'#ffe000']]})}})();
+const ein={on:0,d:0,x:0,v:0,l:0,t:0,art:'P',q:0};
+/* Level 2, 4, 7, 9, 12, 14, 17 … abwechselnd Polizei und Krankenwagen */
+const einArt=l=>{const m=(l-2)%5,n=Math.floor((l-2)/5)*2+(m===2?1:0);return l>1&&(m===0||m===2)?(n%2?'K':'P'):''};
+function einStart(a){Object.assign(ein,{on:1,art:a,d:S.dist-235,x:3.2,v:Math.max(S.v+18,40),t:0,vor:0,br:0,geh:0});for(const k in EIN)EIN[k].c.g.visible=false}
+/* Rettungsgasse: wer in deiner Richtung fährt, macht rechtzeitig nach links und rechts Platz */
+function gasse(dt){for(const u of units)if(u.on&&u.dir>0)for(const c of u.v){const g=(S.dist-c.z)-ein.d,weg=ein.on&&g>-c.hl-9&&g<150&&u.ch!==2;let z=0;if(weg)z=c.x-(c.gx||0)<3.2?-(c.lg?.85:.70):(c.lg?.92:.70);const d=clamp(z-(c.gx||0),-1.5*dt,1.5*dt);if(d){c.x+=d;c.gx=(c.gx||0)+d}if(weg&&u.ch===1){u.ch=0;c.sd=0;u.tm=4}else if(weg)u.tm=Math.max(u.tm,2)}}
+function einsatz(dt,on){const L=LEN(S.level);gasse(dt);
+ if(!ein.on){if(on&&S.run&&!S.done&&ein.l!==S.level&&S.v>18&&einArt(S.level)){if(ein.ql!==S.level){ein.ql=S.level;ein.q=.18+Math.random()*.30}if(S.dist-S.ls>L*ein.q&&S.dist-S.ls<L*.72){ein.l=S.level;einStart(einArt(S.level))}}S.sir=0;return}
+ ein.t+=dt;const rel=ein.d-S.dist;
+ /* freie Spur suchen: nie durch dich oder andere hindurch */
+ let bx=ein.x,bk=-1e9,vm=999;const mi=3.2+(Math.abs(rel)<60?(S.x<3.2?.12:-.12):0);for(const x of[mi,4.8,1.6,-1.7]){let k=-Math.abs(x-ein.x)*1.5-(x===mi?0:x<0?14:8);const w=EIN[ein.art].c.hw;
+  /* über die Gegenspur nur, wenn sie weit genug frei ist */
+  if(x<0)for(const u of units)if(u.on&&u.dir<0)for(const c of u.v){const g=(S.dist-c.z)-ein.d;if(g>-14&&g<(ein.x<0?200:330))k-=80}
+  if(rel<7&&rel>-42&&Math.abs(x-S.x)<w+.32)k-=90;
+  for(const u of units)if(u.on&&u.dir>0)for(const c of u.v){const g=(S.dist-c.z)-ein.d,cx=c.x-(c.gx||0)+(c.x-(c.gx||0)<3.2?-(c.lg?.85:.70):(c.lg?.92:.70));if(Math.abs(cx-x)<c.hw+.70&&g>-c.hl-5&&g<70)k-=70-Math.max(0,g)*.25}if(k>bk){bk=k;bx=x}}
+ /* harte Grenze: niemals in jemanden hinein, weder seitlich noch von hinten */
+ const hl=ein.art==='K'?3.0:2.4,HI=[[S.dist,S.x,1.42,1.2]];for(const u of units)if(u.on&&u.dir>0)for(const c of u.v)HI.push([S.dist-c.z,c.x,c.hw+.82,c.hl-.2]);
+ const dx=bx-ein.x;let nx=ein.x+Math.sign(dx)*Math.min(Math.abs(dx),dt*(3.2+ein.v*.035));for(const[q,x,w,h]of HI)if(Math.abs(q-ein.d)<h+hl+.6&&Math.abs(nx-x)<w&&Math.abs(nx-x)<Math.abs(ein.x-x))nx=ein.x;ein.geh=mix(ein.geh,clamp(dx*.06,-.10,.10),1-Math.exp(-dt*5));ein.x=nx;
+ for(const u of units)if(u.on&&u.dir>0)for(const c of u.v){const g=(S.dist-c.z)-ein.d;if(g>c.hl+1.5&&g<c.hl+26&&Math.abs(c.x-ein.x)<c.hw+.80)vm=Math.min(vm,u.vel+Math.max(0,(g-c.hl-5)*1.1))}
+ if(rel<0&&rel>-24&&Math.abs(S.x-ein.x)<1.45)vm=Math.min(vm,S.v+Math.max(0,(-rel-6)*1.2));
+ const z=Math.min(vm,rel<8?Math.max(S.v+(rel<-60?24:21),42):Math.max(S.v+16,58));ein.br=z<ein.v-3?.2:Math.max(0,ein.br-dt);ein.v+=clamp(z-ein.v,-34*dt,26*dt);{let nd=ein.d+ein.v*dt;for(const[q,x,w,h]of HI){const g=q-ein.d-h-hl;if(g>-1.2&&Math.abs(ein.x-x)<w&&nd>q-h-hl){nd=Math.max(ein.d,q-h-hl);ein.v=Math.min(ein.v,Math.max(12,(nd-ein.d)/dt));ein.br=.2}}ein.d=nd}
+ if(!ein.vor&&rel>0){ein.vor=1;snd.whoosh(ein.art==='K')}
+ S.sir=clamp(1-ein.t*0,0,1);S.sd=rel;S.sv=ein.v-S.v;
+ if(rel>620||rel<-420||S.dead>4||ein.t>70){ein.on=0;S.sir=0}}
+/* Blaulicht: zwei schnelle Doppelblitze im Wechsel links und rechts */
+const blink_=(t,k)=>{const p=(t*2.1+k*.5)%1;return p<.07||p>.14&&p<.21||p>.28&&p<.35?1:.05};
+function einBild(ck){for(const k in EIN)EIN[k].c.g.visible=false;const B=U.uBl.value;B.w=0;if(!ein.on)return;const D=ein.d-S.dist,E=EIN[ein.art],a=E.c.a,tm=S.t||0;if(D<(ck?-235:-20)||D>900)return;const g=E.c.g;g.visible=true;stell(g,ein.x,0,D);g.rotation.y-=ein.geh;g.updateMatrixWorld(true);
+ const nacht=EL(S.level).la;for(const m of E.D)m.color.setScalar(nacht?.20:.55);for(const m of E.c.ms)m.uniforms.uL.value.set(ein.br>0?1:.14,0,0,1);
+ let s=0;for(const l of E.L){const h=calm?.6:blink_(tm,l.k);s=Math.max(s,h*(l.k===0?1:.9));l.m.color.setRGB(.05+.9*h,.18+2.4*h,.9+9*h);const q=HP.copy(l.p).applyMatrix4(g.matrixWorld);licht(q,(1.5+Math.abs(D)*.016)*l.r*(.35+.65*h),.10*h,.42*h,2.9*h);if(l.r===1&&Math.abs(D)<260)licht(pt(ein.x+l.p.x,.03,D-l.p.z).clone(),.5,.015*h,.09*h,.62*h*U.uWet.value,1,8+Math.abs(D)*.05)}
+ const nah=D<-2,k=ein.br>0?1.25:.42;for(const q of[-1,1]){if(nah){licht(HP.set(q*a.hd[0],a.hd[1],-a.hd[2]-.05).applyMatrix4(g.matrixWorld),(1.05+Math.abs(D)*.0125)*.5,1.1,.95,.75)}else{licht(HP.set(q*a.tl[0],a.tl[1],a.tl[2]).applyMatrix4(g.matrixWorld),.6+D*.005,1.9*k,.075*k,.035*k);if(D<260)licht(pt(ein.x+q*a.tl[0],.03,D-a.tl[2]).clone(),.3,1.2*k*U.uWet.value,.04*k,.02*k,1,5+D*.05)}}
+ if(D<330)schatten(ein.x,D,a.hw*.86,a.hl*.98,.92);/* Lichtschein auf Straße und Wiese: ruhiges Pulsieren statt Flackern */B.set(ein.x,D,0,(nacht?.30:.17)*(calm?.7:.62+.38*Math.sin(tm*9)))}
+
 /* ================= BILD ================= */
 const c3=(c,a)=>c;let fr=0,W=1,H=1,PR=1,Q=1,kamA=0;
 /* 0: Cockpit; Außenkameras: zurück, hoch, Blickpunkt vorn, Blickhöhe, Öffnung, seitlich nach rechts, Blick seitlich. 1: von hinten, leicht über dem Fahrer, ein wenig versetzt, damit das Motorrad räumlich wirkt */
@@ -898,6 +944,7 @@ function draw(dt){if(S.foto===1&&cockpit()){S.foto=2;aus=1;draw(0);aus=0;S.foto=
    else{const q=HP.set(s*a.hd[0],a.hd[1],-a.hd[2]-.05).applyMatrix4(c.g.matrixWorld),k=(1+fh*2.2)*(rv&&D<4?0:1);const hi=!rv?.34:1;licht(q,(1.05+Math.abs(D)*.0125)*(rv?1:.42),2.6*k*hi,2.25*k*hi,1.75*k*hi);if(D<420)licht(pt(c.x-s*a.hd[0],.03,rv?D-a.hd[2]:D+a.hd[2]).clone(),.30+Math.abs(D)*.002,1.35*k*U.uWet.value,1.12*k,.80*k,1,9+Math.abs(D)*.05)}
    if(bl){const q=HP.set((c.mo?.17:a.tl[0]+.12)*bl*u.dir,a.tl[1]-.05,a.tl[2]).applyMatrix4(c.g.matrixWorld);if(s!==-1||c.mo)licht(q,.75,2.4,.95,.05)}}
   if(c.lg&&!rv&&D<200&&dt&&Math.random()<.5)wurf(c.x+(Math.random()-.5)*2,.4,D-8.5,(Math.random()-.5)*1.4,.9,u.vel*.8,.9,2)}
+ einBild(ck);
  /* Ziel, Blitzer, Werkstatt, Tanken, Ring */
  const E=S.ls+LEN(S.level)-S.dist,back=S.level>1&&S.dist-S.ls<16;gate.visible=E<1100||back;if(gate.visible){if(back&&S.dist-S.ls<16&&gate.l!==S.level){gate.l=S.level;banner(S.level)}else if(!back&&gate.l!==S.level+1){gate.l=S.level+1;banner(S.level+1)}stell(gate,0,0,back?S.ls-S.dist:E);fArm.rotation.z=Math.sin(tm*5.2)*.62-.1;if(E<220){for(let i=0;i<flP.count;i++){const x=flX[i*3];flP.array[i*3+2]=Math.sin(tm*11+x*6)*.13*(-x)}flP.needsUpdate=true}}
  kast.visible=!!S.kz;if(S.kz)stell(kast,RW+.75,0,S.kz-S.dist);
@@ -981,7 +1028,7 @@ const snd=(()=>{
    for(const[o,m]of N.o)to(o.frequency,f*m,.018);to(N.lp.frequency,320+hi*700+th*(2600+hi*1500)+S.rpm*(.16+hi*.10),.05);to(N.f1.frequency,190+hi*130+S.rpm*(.018+hi*.02));to(N.f2.frequency,800+hi*500+S.rpm*(.085+hi*.05));to(N.eng.gain,dead?0:(.16+.20*th)*(hi?.86:1)*cut*br*(ac.currentTime<(api.ju||0)?.55:1),dead?.12:.025);if(N.sm){const rp=Math.max(1200,S.rpm),w=[1-sm(3600,5600,rp),sm(3600,5600,rp)*(1-sm(7600,9800,rp)),sm(7600,9800,rp)];N.sm.forEach(([s,q,b],i)=>{to(s.playbackRate,rp/b,.02);to(q.gain,Math.sqrt(w[i])*1.7,.03)});to(N.sf2.frequency,900+th*7500+rp*.18,.05)}to(N.ig.gain,(.10+th*.5)*(N.sm?.35:1));to(N.in.frequency,450+S.rpm*.09);
    to(N.wg.gain,Math.min(.26,S.v*S.v*.000042),.1);to(N.wf.frequency,280+S.v*13,.1);
    const b=S.brake*sm(2,14,S.v);to(N.bg.gain,b*.30);to(N.sq.gain,b>.7?b*.50*sm(14,45,S.v):0,.07);const q=.82+.2*sm(0,60,S.v)+Math.sin(S.t*31)*.012;to(N.s1.frequency,1240*q);to(N.s2.frequency,1890*q);to(N.s3.frequency,2510*q);
-   const wi=S.wi||0;to(N.rg.gain,S.wx==='r'?wi*.22:S.wx==='g'?wi*.32:0,.3);to(N.sw.gain,(S.wx==='s'?.20:S.wx==='w'?.42:S.wx==='g'?.16:0)*wi*(.7+.4*Math.sin(S.t*1.1)),.3);to(N.sf.frequency,380+180*Math.sin(S.t*.8),.3);
+   if(!N.ho){N.hg=g(0,N.fx);N.hf=flt('lowpass',2600,.7,N.hg);const h=flt('bandpass',900,.5,g(.8,N.hf));N.ho=[1,1.005,2.01].map((m,i)=>{const o=ac.createOscillator();o.type=i<2?'sawtooth':'square';o.connect(g([.5,.4,.12][i],h));o.start();return[o,m]})}{const s=S.sir&&!dead?1:0,d=Math.abs(S.sd||0),dop=(S.sd<0?1:-1)*Math.min(.11,Math.max(0,(S.sv||0))/343)*Math.min(1,d/14),kk=api.sk=((api.sk||0)+dt)%1.5,f=(kk<.75?440:587)*(1+dop);for(const[o,m]of N.ho)to(o.frequency,f*m,.012);to(N.hg.gain,s*.62/(1+Math.pow(d/26,1.35)),.08);to(N.hf.frequency,700+2600/(1+d/60),.1)}const wi=S.wi||0;to(N.rg.gain,S.wx==='r'?wi*.22:S.wx==='g'?wi*.32:0,.3);to(N.sw.gain,(S.wx==='s'?.20:S.wx==='w'?.42:S.wx==='g'?.16:0)*wi*(.7+.4*Math.sin(S.t*1.1)),.3);to(N.sf.frequency,380+180*Math.sin(S.t*.8),.3);
    api.scrape=Math.max(0,api.scrape-dt);to(N.sg.gain,api.scrape>0?.35:0,.03);
    to(N.mu.gain,on.m&&api.still!==true?(dead?.16:ac.currentTime<(api.ju||0)?.26:.60):0,.25);if(N.mf)to(N.mf.frequency,dead?420:18000,.3);to(N.fx.gain,on.e&&!api.still?1:0,.03)},
   turbo(v){if(!ac)return;const t=ac.currentTime;if(v){for(const[p,a,b]of[[N.tw.frequency,850,3300],[N.tw2.frequency,1280,4950],[N.tf.frequency,350,2600]]){p.cancelScheduledValues(t);p.setValueAtTime(a,t);p.exponentialRampToValueAtTime(b,t+1.5)}N.tg.gain.cancelScheduledValues(t);N.tg.gain.setTargetAtTime(.42,t,.09);tone('sine',120,38,.75,.5);burst('lowpass',2400,200,.7,.5,.45)}
@@ -1088,7 +1135,7 @@ const mz=[];let ruhe=2.5,hoch_=0;function messen(raw){if(document.hidden||raw>.5
 function loop(now){if(!window.__stop)requestAnimationFrame(loop);const raw=(now-last)/1000;last=now;const dt=clamp(raw,0,.05);if(intro===1){S.v=intro_v;S.dist+=dt*S.v;S.t+=dt;if(S.dist>1500)S.dist=0}else if(offen){S.v=22;S.dist+=dt*22;S.t+=dt;S.steer=S.lean=0}const halt=paused||offen||!$('erg').hidden||intro||hoch.matches&&!$('turn').classList.contains('x');if(!halt){/* Zeitlupe im Speicherring */S.zl=Math.max(0,S.zl-dt);const z=dt*(S.zl>0?mix(1,.28,Math.min(1,S.zl/.35)):1);step(z/2);step(z/2)}draw(intro===1||offen?dt:halt?0:dt);if(fr%4===0)karte();snd.update(S,dt);
  /* Bildrate messen: zu langsam = Auflösung passend senken */
  messen(raw);}
-window.spiel={S,U,spiegel,cp,mass:()=>[gl.domElement.width,gl.domElement.height,rS.width,rS.height,Q],setQ(q){Q=q;size()},EL,LEN,units,inp,step,draw,size,reset,damage,wheel,padS,himmel,stand,menue,snd,cam,gl,pause,held,V_};
+window.spiel={S,U,ein,einArt,einStart,spiegel,cp,mass:()=>[gl.domElement.width,gl.domElement.height,rS.width,rS.height,Q],setQ(q){Q=q;size()},EL,LEN,units,inp,step,draw,size,reset,damage,wheel,padS,himmel,stand,menue,snd,cam,gl,pause,held,V_};
 $('ps').disabled=false;$('ps').firstChild.textContent='Press Start';{const q=$('mg');let n=0;for(const w of['MELO','GAMES']){const b=document.createElement('b');for(const c of w){const i=document.createElement('span');i.textContent=c;i.style.color=['#ffe27a','#ff7a3a','#ff4a6a','#4ad8ff','#7cff5a'][(n+(w==='GAMES'?1:0))%5];b.append(i);n++}q.append(b)}
  /* wartet, bis der Dreh-Hinweis weg ist; Tippen springt weiter */
  const a=$('auf');let ph=0,uhr=0;const verdeckt=()=>getComputedStyle($('turn')).display!=='none',zeige=v=>{clearTimeout(uhr);ph=v;q.classList.toggle('da',v===1);if(v===1)uhr=setTimeout(()=>zeige(2),2600);else{a.classList.add('weg');setTimeout(()=>a.remove(),750)}},los_=()=>verdeckt()?setTimeout(los_,250):zeige(1);setTimeout(los_,250);a.addEventListener('click',()=>{if(ph)zeige(ph+1)})}const passt=()=>{const e=$('sos');if(!e)return;e.style.setProperty('font-size','100px','important');const w=Math.max(...[...e.children].map(c=>c.offsetWidth)),h=e.offsetHeight,hk=innerHeight>innerWidth;e.style.setProperty('font-size',100*Math.min(innerWidth*.94/w,innerHeight*(hk?.5:.60)/h)+'px','important')};passt();addEventListener('resize',passt);if(document.fonts)document.fonts.load('italic 900 40px Kanit').then(()=>{passt();decalT.redraw((g,w)=>{g.textAlign='center';g.fillStyle='#fff';g.font='italic 900 118px Kanit';g.fillText('MELO',w/2,118);g.font='italic 900 78px Kanit';g.fillText('GAMES',w/2,206)});gate.l=0;banner(2)}).catch(()=>{});requestAnimationFrame(t=>{last=t;loop(t)});
